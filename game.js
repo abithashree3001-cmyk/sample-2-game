@@ -130,12 +130,41 @@ function handlePulseActivate() {
   }
 }
 
+const keys = {
+  left: false,
+  right: false,
+};
+
 window.addEventListener("keydown", (e) => {
   if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
     e.preventDefault();
     handlePulseActivate();
   }
+  if (e.code === "ArrowLeft" || e.code === "KeyA") {
+    keys.left = true;
+  }
+  if (e.code === "ArrowRight" || e.code === "KeyD") {
+    keys.right = true;
+  }
 });
+
+window.addEventListener("keyup", (e) => {
+  if (e.code === "ArrowLeft" || e.code === "KeyA") {
+    keys.left = false;
+  }
+  if (e.code === "ArrowRight" || e.code === "KeyD") {
+    keys.right = false;
+  }
+});
+
+function isColliding(a, b) {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  );
+}
 
 canvas.addEventListener("pointerdown", () => {
   handlePulseActivate();
@@ -171,12 +200,47 @@ function update(deltaTime) {
     }
   }
 
-  // Apply gravity
-  player.vy += player.gravity * dt;
+  // Horizontal movement input
+  player.vx = 0;
+  if (keys.left) player.vx -= player.speed;
+  if (keys.right) player.vx += player.speed;
 
-  // Update position
+  // Move horizontally and resolve obstacle collisions
   player.x += player.vx * dt;
+  player.x = Math.max(0, Math.min(GAME_WIDTH - player.width, player.x));
+
+  for (const obs of obstacles) {
+    if (isColliding(player, obs)) {
+      if (player.vx > 0) {
+        player.x = obs.x - player.width;
+      } else if (player.vx < 0) {
+        player.x = obs.x + obs.width;
+      }
+    }
+  }
+
+  // Apply gravity and move vertically
+  player.vy += player.gravity * dt;
   player.y += player.vy * dt;
+
+  // Resolve vertical obstacle collisions
+  for (const obs of obstacles) {
+    if (isColliding(player, obs)) {
+      if (player.vy > 0) {
+        player.y = obs.y - player.height;
+        if (Math.abs(player.vy) > 60) {
+          player.vy = -player.vy * player.bounceFactor;
+          player.isGrounded = false;
+        } else {
+          player.vy = 0;
+          player.isGrounded = true;
+        }
+      } else if (player.vy < 0) {
+        player.y = obs.y + obs.height;
+        player.vy = 0;
+      }
+    }
+  }
 
   // Ground collision & bounce
   if (player.y + player.height >= ground.y) {
