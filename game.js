@@ -94,11 +94,17 @@ const player = {
 };
 
 // Bass pulse timing & waves
-const PULSE_INTERVAL = 0.85; // seconds between bass pulses
+const PULSE_INTERVAL = 1.0; // seconds between bass pulses
+const PULSE_WINDOW = 0.3; // seconds the player has to hit the pulse
 let pulseTimer = 0;
+let pulseWindowTimer = 0;
+let pulseFeedback = { text: "", color: "#38bdf8", timer: 0 };
 const pulseWaves = [];
 
 function triggerBassPulse() {
+  // Open the active pulse timing window
+  pulseWindowTimer = PULSE_WINDOW;
+
   // Spawn expanding bass pulse wave at the character's feet
   pulseWaves.push({
     x: player.x + player.width / 2,
@@ -109,11 +115,31 @@ function triggerBassPulse() {
     alpha: 0.9,
     color: "#38bdf8",
   });
-
-  // Activate character jump synchronized with the bass pulse
-  player.vy = player.jumpForce;
-  player.isGrounded = false;
 }
+
+function handlePulseActivate() {
+  if (pulseWindowTimer > 0) {
+    // Correct pulse: activate character jump
+    player.vy = player.jumpForce;
+    player.isGrounded = false;
+    pulseWindowTimer = 0; // consume this pulse window
+    pulseFeedback = { text: "PERFECT!", color: "#34d399", timer: 0.5 };
+  } else {
+    // Missed timing
+    pulseFeedback = { text: "MISS", color: "#f43f5e", timer: 0.4 };
+  }
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+    e.preventDefault();
+    handlePulseActivate();
+  }
+});
+
+canvas.addEventListener("pointerdown", () => {
+  handlePulseActivate();
+});
 
 let lastTime = 0;
 
@@ -125,6 +151,14 @@ function update(deltaTime) {
   if (pulseTimer >= PULSE_INTERVAL) {
     pulseTimer -= PULSE_INTERVAL;
     triggerBassPulse();
+  }
+
+  if (pulseWindowTimer > 0) {
+    pulseWindowTimer = Math.max(0, pulseWindowTimer - dt);
+  }
+
+  if (pulseFeedback.timer > 0) {
+    pulseFeedback.timer = Math.max(0, pulseFeedback.timer - dt);
   }
 
   // Update expanding bass pulse waves
@@ -305,6 +339,36 @@ function drawPulseWaves() {
   }
 }
 
+function drawPulseUI() {
+  // Simple pulse timing indicator at top-center
+  const barWidth = 180;
+  const barHeight = 12;
+  const barX = GAME_WIDTH / 2 - barWidth / 2;
+  const barY = 24;
+  const progress = pulseTimer / PULSE_INTERVAL;
+
+  ctx.fillStyle = "rgba(15, 23, 42, 0.7)";
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, barWidth, barHeight, 6);
+  ctx.fill();
+
+  ctx.fillStyle = pulseWindowTimer > 0 ? "#34d399" : "#38bdf8";
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, barWidth * progress, barHeight, 6);
+  ctx.fill();
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Press SPACE or Click on the Bass Pulse", GAME_WIDTH / 2, barY + 28);
+
+  if (pulseFeedback.timer > 0) {
+    ctx.fillStyle = pulseFeedback.color;
+    ctx.font = "bold 20px system-ui, sans-serif";
+    ctx.fillText(pulseFeedback.text, player.x + player.width / 2, player.y - 16);
+  }
+}
+
 function draw() {
   drawBackground();
   drawPlatforms();
@@ -312,6 +376,7 @@ function draw() {
   drawPulseWaves();
   drawObstacles();
   drawPlayer();
+  drawPulseUI();
 }
 
 function gameLoop(timestamp) {
