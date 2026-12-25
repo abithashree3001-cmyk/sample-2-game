@@ -125,9 +125,9 @@ const movingHazards = [
     color: "#f97316",
   },
 ];
-// Bass pulse timing & waves
-const PULSE_INTERVAL = 1.0; // seconds between bass pulses
-const PULSE_WINDOW = 0.3; // seconds the player has to hit the pulse
+// Bass pulse timing & waves (tighter window for accurate jumps)
+const PULSE_INTERVAL = 0.9; // seconds between bass pulses
+const PULSE_WINDOW = 0.18; // seconds the player has to hit the pulse
 let pulseTimer = 0;
 let pulseWindowTimer = 0;
 let pulseFeedback = { text: "", color: "#38bdf8", timer: 0 };
@@ -172,6 +172,7 @@ function resetLevel() {
   player.vy = 0;
   player.isGrounded = false;
   for (const p of platforms) {
+    p.landed = false;
     if (p.isTarget) p.reached = false;
   }
   levelCompleted = false;
@@ -328,6 +329,13 @@ function update(deltaTime) {
       } else {
         player.vy = 0;
         player.isGrounded = true;
+      }
+
+      // Reward landing on a platform for the first time
+      if (!p.isTarget && !p.landed) {
+        p.landed = true;
+        score += 50;
+        pulseFeedback = { text: "NICE LANDING +50!", color: "#38bdf8", timer: 0.7 };
       }
 
       // Track target platform completion
