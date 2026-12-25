@@ -12,26 +12,29 @@ const ground = {
   height: 80,
 };
 
-// Two platforms with different jumping distances
+// Challenging platforms with varied heights and gaps
 const platforms = [
-  { x: 220, y: 400, width: 150, height: 18, color: "#ec4899", glow: "#f472b6" },
-  { x: 470, y: 290, width: 160, height: 18, color: "#06b6d4", glow: "#22d3ee" },
+  { x: 180, y: 410, width: 130, height: 18, color: "#ec4899", glow: "#f472b6" },
+  { x: 40, y: 300, width: 120, height: 18, color: "#8b5cf6", glow: "#a78bfa" },
+  { x: 360, y: 320, width: 130, height: 18, color: "#f59e0b", glow: "#fbbf24" },
+  { x: 560, y: 230, width: 140, height: 18, color: "#06b6d4", glow: "#22d3ee" },
+  { x: 200, y: 190, width: 120, height: 18, color: "#10b981", glow: "#34d399" },
 ];
 
-// Target on the second platform (requires 2 bass pulses to reach)
-const target = {
-  x: 532,
-  y: 246,
-  width: 36,
-  height: 36,
-  reached: false,
-};
+// Two simultaneous targets on opposite upper platforms
+const targets = [
+  { x: 82, y: 256, width: 36, height: 36, reached: false },
+  { x: 612, y: 186, width: 36, height: 36, reached: false },
+];
 
-// Simple static obstacles (speaker stacks & synth blocks)
+// Challenging static obstacles (speaker stacks & synth blocks)
 const obstacles = [
-  { x: 240, y: ground.y - 54, width: 46, height: 54, type: "speaker", color: "#334155", accent: "#f43f5e" },
-  { x: 500, y: ground.y - 70, width: 52, height: 70, type: "speaker", color: "#1e293b", accent: "#38bdf8" },
-  { x: 690, y: ground.y - 44, width: 44, height: 44, type: "amp", color: "#312e81", accent: "#facc15" },
+  { x: 145, y: ground.y - 54, width: 42, height: 54, type: "speaker", color: "#334155", accent: "#f43f5e" },
+  { x: 340, y: ground.y - 76, width: 48, height: 76, type: "speaker", color: "#1e293b", accent: "#38bdf8" },
+  { x: 530, y: ground.y - 60, width: 44, height: 60, type: "speaker", color: "#312e81", accent: "#facc15" },
+  { x: 685, y: ground.y - 48, width: 44, height: 48, type: "amp", color: "#4c1d95", accent: "#f472b6" },
+  { x: 405, y: 320 - 34, width: 34, height: 34, type: "amp", color: "#312e81", accent: "#facc15" },
+  { x: 245, y: 190 - 30, width: 30, height: 30, type: "amp", color: "#1e293b", accent: "#38bdf8" },
 ];
 
 // Decorative background equalizer bars
@@ -147,7 +150,9 @@ function resetLevel() {
   player.vx = 0;
   player.vy = 0;
   player.isGrounded = false;
-  target.reached = false;
+  for (const t of targets) {
+    t.reached = false;
+  }
   levelCompleted = false;
   score = 0;
   pulseTimer = 0;
@@ -273,12 +278,20 @@ function update(deltaTime) {
     }
   }
 
-  // Check if player reached the finish point
-  if (!target.reached && isColliding(player, target)) {
-    target.reached = true;
+  // Check if player reached each simultaneous target
+  for (const t of targets) {
+    if (!t.reached && isColliding(player, t)) {
+      t.reached = true;
+      score += 250;
+      pulseFeedback = { text: "TARGET +250!", color: "#facc15", timer: 0.8 };
+    }
+  }
+
+  // Complete level when both targets are reached
+  if (!levelCompleted && targets.every((t) => t.reached)) {
     levelCompleted = true;
     score += 500;
-    pulseFeedback = { text: "LEVEL 1 COMPLETE!", color: "#facc15", timer: 2.0 };
+    pulseFeedback = { text: "LEVEL COMPLETE!", color: "#34d399", timer: 2.0 };
   }
 
   // Resolve vertical obstacle collisions
@@ -479,10 +492,15 @@ function drawPulseUI() {
   ctx.roundRect(barX, barY, barWidth * progress, barHeight, 6);
   ctx.fill();
 
+  const reachedCount = targets.filter((t) => t.reached).length;
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "13px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("Press SPACE or Click on the Bass Pulse", GAME_WIDTH / 2, barY + 28);
+  ctx.fillText(
+    `Press SPACE or Click on Bass Pulse  |  Targets: ${reachedCount}/${targets.length}  |  Score: ${score}`,
+    GAME_WIDTH / 2,
+    barY + 28
+  );
 
   if (pulseFeedback.timer > 0) {
     ctx.fillStyle = pulseFeedback.color;
@@ -491,26 +509,28 @@ function drawPulseUI() {
   }
 }
 
-function drawTarget() {
-  const cx = target.x + target.width / 2;
-  const cy = target.y + target.height / 2;
+function drawTargets() {
+  for (const t of targets) {
+    const cx = t.x + t.width / 2;
+    const cy = t.y + t.height / 2;
 
-  ctx.save();
-  ctx.fillStyle = target.reached ? "#34d399" : "#facc15";
-  ctx.beginPath();
-  ctx.arc(cx, cy, target.width / 2, 0, Math.PI * 2);
-  ctx.fill();
+    ctx.save();
+    ctx.fillStyle = t.reached ? "#34d399" : "#facc15";
+    ctx.beginPath();
+    ctx.arc(cx, cy, t.width / 2, 0, Math.PI * 2);
+    ctx.fill();
 
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-  ctx.fillStyle = "#0f172a";
-  ctx.font = "bold 20px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("★", cx, cy + 1);
-  ctx.restore();
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 20px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(t.reached ? "✓" : "★", cx, cy + 1);
+    ctx.restore();
+  }
 }
 
 function drawLevelComplete() {
@@ -553,7 +573,7 @@ function drawLevelComplete() {
 function draw() {
   drawBackground();
   drawPlatforms();
-  drawTarget();
+  drawTargets();
   drawGround();
   drawPulseWaves();
   drawObstacles();
