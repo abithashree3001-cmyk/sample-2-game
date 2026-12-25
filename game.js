@@ -98,6 +98,33 @@ const player = {
 // Level & score state
 let score = 0;
 let levelCompleted = false;
+// Moving hazards with different movement patterns
+const movingHazards = [
+  {
+    x: 260,
+    y: ground.y - 36,
+    width: 32,
+    height: 32,
+    pattern: "horizontal",
+    minX: 200,
+    maxX: 310,
+    speed: 110,
+    dir: 1,
+    color: "#ef4444",
+  },
+  {
+    x: 495,
+    y: 260,
+    width: 30,
+    height: 30,
+    pattern: "vertical",
+    minY: 180,
+    maxY: 360,
+    speed: 130,
+    dir: 1,
+    color: "#f97316",
+  },
+];
 // Bass pulse timing & waves
 const PULSE_INTERVAL = 1.0; // seconds between bass pulses
 const PULSE_WINDOW = 0.3; // seconds the player has to hit the pulse
@@ -202,6 +229,39 @@ let lastTime = 0;
 
 function update(deltaTime) {
   const dt = Math.min(deltaTime, 0.05);
+
+  // Update moving hazards
+  for (const h of movingHazards) {
+    if (h.pattern === "horizontal") {
+      h.x += h.speed * h.dir * dt;
+      if (h.x <= h.minX) {
+        h.x = h.minX;
+        h.dir = 1;
+      } else if (h.x + h.width >= h.maxX) {
+        h.x = h.maxX - h.width;
+        h.dir = -1;
+      }
+    } else if (h.pattern === "vertical") {
+      h.y += h.speed * h.dir * dt;
+      if (h.y <= h.minY) {
+        h.y = h.minY;
+        h.dir = 1;
+      } else if (h.y + h.height >= h.maxY) {
+        h.y = h.maxY - h.height;
+        h.dir = -1;
+      }
+    }
+
+    // Detect collision between character and moving hazard
+    if (!levelCompleted && isColliding(player, h)) {
+      player.x = 100;
+      player.y = ground.y - player.height;
+      player.vx = 0;
+      player.vy = 0;
+      score = Math.max(0, score - 50);
+      pulseFeedback = { text: "HIT HAZARD! -50", color: "#ef4444", timer: 0.9 };
+    }
+  }
 
   // Update bass pulse timer
   pulseTimer += dt;
@@ -580,12 +640,38 @@ function drawLevelComplete() {
   ctx.restore();
 }
 
+function drawMovingHazards() {
+  for (const h of movingHazards) {
+    const cx = h.x + h.width / 2;
+    const cy = h.y + h.height / 2;
+    const r = h.width / 2;
+
+    ctx.save();
+    ctx.fillStyle = h.color;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 16px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("!", cx, cy + 1);
+    ctx.restore();
+  }
+}
+
 function draw() {
   drawBackground();
   drawPlatforms();
   drawGround();
   drawPulseWaves();
   drawObstacles();
+  drawMovingHazards();
   drawPlayer();
   drawPulseUI();
   drawLevelComplete();
