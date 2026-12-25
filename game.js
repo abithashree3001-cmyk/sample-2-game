@@ -12,14 +12,14 @@ const ground = {
   height: 80,
 };
 
-// Challenging level with multiple platforms, wider gaps, and two target platforms
+// Challenging level with static + moving platforms, wider gaps, and two target platforms
 const platforms = [
-  { x: 110, y: 425, width: 110, height: 18, color: "#ec4899", glow: "#f472b6", isTarget: false, reached: false },
-  { x: 320, y: 350, width: 105, height: 18, color: "#f59e0b", glow: "#fbbf24", isTarget: false, reached: false },
-  { x: 525, y: 275, width: 110, height: 18, color: "#06b6d4", glow: "#22d3ee", isTarget: false, reached: false },
-  { x: 650, y: 175, width: 120, height: 18, color: "#3b82f6", glow: "#60a5fa", isTarget: true, reached: false },
-  { x: 250, y: 230, width: 105, height: 18, color: "#10b981", glow: "#34d399", isTarget: false, reached: false },
-  { x: 35, y: 175, width: 120, height: 18, color: "#8b5cf6", glow: "#a78bfa", isTarget: true, reached: false },
+  { x: 110, y: 425, width: 110, height: 18, color: "#ec4899", glow: "#f472b6", isTarget: false, reached: false, moving: true, axis: "x", min: 90, max: 230, speed: 75, dir: 1, dx: 0 },
+  { x: 320, y: 350, width: 105, height: 18, color: "#f59e0b", glow: "#fbbf24", isTarget: false, reached: false, moving: true, axis: "y", min: 290, max: 390, speed: 65, dir: 1, dx: 0 },
+  { x: 515, y: 275, width: 110, height: 18, color: "#06b6d4", glow: "#22d3ee", isTarget: false, reached: false, moving: true, axis: "x", min: 470, max: 600, speed: 85, dir: -1, dx: 0 },
+  { x: 650, y: 175, width: 120, height: 18, color: "#3b82f6", glow: "#60a5fa", isTarget: true, reached: false, moving: false, dx: 0 },
+  { x: 250, y: 230, width: 105, height: 18, color: "#10b981", glow: "#34d399", isTarget: false, reached: false, moving: false, dx: 0 },
+  { x: 35, y: 175, width: 120, height: 18, color: "#8b5cf6", glow: "#a78bfa", isTarget: true, reached: false, moving: false, dx: 0 },
 ];
 
 // Additional static obstacles (speaker stacks & synth blocks)
@@ -138,6 +138,18 @@ const movingHazards = [
     speed: 120,
     dir: 1,
     color: "#ec4899",
+  },
+  {
+    x: 590,
+    y: 150,
+    width: 28,
+    height: 28,
+    pattern: "vertical",
+    minY: 110,
+    maxY: 225,
+    speed: 145,
+    dir: -1,
+    color: "#a855f7",
   },
 ];
 // Bass pulse timing, speeds, and rhythm patterns
@@ -266,6 +278,34 @@ let lastTime = 0;
 function update(deltaTime) {
   const dt = Math.min(deltaTime, 0.05);
 
+  // Update moving platforms
+  for (const p of platforms) {
+    p.dx = 0;
+    if (!p.moving) continue;
+
+    if (p.axis === "x") {
+      const prevX = p.x;
+      p.x += p.speed * p.dir * dt;
+      if (p.x <= p.min) {
+        p.x = p.min;
+        p.dir = 1;
+      } else if (p.x + p.width >= p.max + p.width) {
+        p.x = p.max;
+        p.dir = -1;
+      }
+      p.dx = p.x - prevX;
+    } else if (p.axis === "y") {
+      p.y += p.speed * p.dir * dt;
+      if (p.y <= p.min) {
+        p.y = p.min;
+        p.dir = 1;
+      } else if (p.y >= p.max) {
+        p.y = p.max;
+        p.dir = -1;
+      }
+    }
+  }
+
   // Update moving hazards
   for (const h of movingHazards) {
     if (h.pattern === "horizontal") {
@@ -358,6 +398,9 @@ function update(deltaTime) {
       player.y + player.height >= p.y
     ) {
       player.y = p.y - player.height;
+      if (p.dx) {
+        player.x = Math.max(0, Math.min(GAME_WIDTH - player.width, player.x + p.dx));
+      }
       if (Math.abs(player.vy) > 60) {
         player.vy = -player.vy * player.bounceFactor;
         player.isGrounded = false;
