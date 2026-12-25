@@ -93,10 +93,49 @@ const player = {
   isGrounded: false,
 };
 
+// Bass pulse timing & waves
+const PULSE_INTERVAL = 0.85; // seconds between bass pulses
+let pulseTimer = 0;
+const pulseWaves = [];
+
+function triggerBassPulse() {
+  // Spawn expanding bass pulse wave at the character's feet
+  pulseWaves.push({
+    x: player.x + player.width / 2,
+    y: ground.y,
+    radius: 12,
+    maxRadius: 220,
+    speed: 320,
+    alpha: 0.9,
+    color: "#38bdf8",
+  });
+
+  // Activate character jump synchronized with the bass pulse
+  player.vy = player.jumpForce;
+  player.isGrounded = false;
+}
+
 let lastTime = 0;
 
 function update(deltaTime) {
   const dt = Math.min(deltaTime, 0.05);
+
+  // Update bass pulse timer
+  pulseTimer += dt;
+  if (pulseTimer >= PULSE_INTERVAL) {
+    pulseTimer -= PULSE_INTERVAL;
+    triggerBassPulse();
+  }
+
+  // Update expanding bass pulse waves
+  for (let i = pulseWaves.length - 1; i >= 0; i--) {
+    const wave = pulseWaves[i];
+    wave.radius += wave.speed * dt;
+    wave.alpha = Math.max(0, 1 - wave.radius / wave.maxRadius);
+    if (wave.radius >= wave.maxRadius) {
+      pulseWaves.splice(i, 1);
+    }
+  }
 
   // Apply gravity
   player.vy += player.gravity * dt;
@@ -244,10 +283,33 @@ function drawPlayer() {
   }
 }
 
+function drawPulseWaves() {
+  for (const wave of pulseWaves) {
+    ctx.save();
+    ctx.globalAlpha = wave.alpha;
+    ctx.strokeStyle = wave.color;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(wave.x, wave.y, wave.radius, Math.PI, 0);
+    ctx.stroke();
+
+    // Inner secondary ring
+    if (wave.radius > 20) {
+      ctx.strokeStyle = "#f472b6";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(wave.x, wave.y, wave.radius * 0.7, Math.PI, 0);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 function draw() {
   drawBackground();
   drawPlatforms();
   drawGround();
+  drawPulseWaves();
   drawObstacles();
   drawPlayer();
 }
