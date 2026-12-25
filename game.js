@@ -55,10 +55,67 @@ const bgNotes = [
   { x: 45, y: 290, symbol: "♫", size: 30, color: "rgba(251, 146, 60, 0.4)" },
 ];
 
+// Main bouncing character sprite (SVG data URI)
+const playerSprite = new Image();
+playerSprite.src =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(`
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <!-- Headphones band -->
+    <path d="M12 30 C12 14, 52 14, 52 30" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+    <!-- Body -->
+    <circle cx="32" cy="34" r="18" fill="#f43f5e" stroke="#fff" stroke-width="2.5"/>
+    <!-- Headphone ear cups -->
+    <rect x="8" y="26" width="8" height="16" rx="4" fill="#0ea5e9" stroke="#fff" stroke-width="1.5"/>
+    <rect x="48" y="26" width="8" height="16" rx="4" fill="#0ea5e9" stroke="#fff" stroke-width="1.5"/>
+    <!-- Eyes -->
+    <circle cx="26" cy="32" r="3.2" fill="#0f172a"/>
+    <circle cx="38" cy="32" r="3.2" fill="#0f172a"/>
+    <circle cx="27" cy="31" r="1.1" fill="#ffffff"/>
+    <circle cx="39" cy="31" r="1.1" fill="#ffffff"/>
+    <!-- Smile -->
+    <path d="M26 40 Q32 45 38 40" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+`);
+
+// Main bouncing character properties
+const player = {
+  x: 100,
+  y: ground.y - 48,
+  width: 48,
+  height: 48,
+  vx: 0,
+  vy: 0,
+  speed: 260,
+  jumpForce: -520,
+  gravity: 1200,
+  bounceFactor: 0.75,
+  isGrounded: false,
+};
+
 let lastTime = 0;
 
 function update(deltaTime) {
-  // Game state updates will go here
+  const dt = Math.min(deltaTime, 0.05);
+
+  // Apply gravity
+  player.vy += player.gravity * dt;
+
+  // Update position
+  player.x += player.vx * dt;
+  player.y += player.vy * dt;
+
+  // Ground collision & bounce
+  if (player.y + player.height >= ground.y) {
+    player.y = ground.y - player.height;
+    if (Math.abs(player.vy) > 60) {
+      player.vy = -player.vy * player.bounceFactor;
+      player.isGrounded = false;
+    } else {
+      player.vy = 0;
+      player.isGrounded = true;
+    }
+  }
 }
 
 function drawBackground() {
@@ -170,11 +227,29 @@ function drawObstacles() {
   }
 }
 
+function drawPlayer() {
+  if (playerSprite.complete && playerSprite.naturalWidth > 0) {
+    ctx.drawImage(playerSprite, player.x, player.y, player.width, player.height);
+  } else {
+    ctx.fillStyle = "#f43f5e";
+    ctx.beginPath();
+    ctx.arc(
+      player.x + player.width / 2,
+      player.y + player.height / 2,
+      player.width / 2,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  }
+}
+
 function draw() {
   drawBackground();
   drawPlatforms();
   drawGround();
   drawObstacles();
+  drawPlayer();
 }
 
 function gameLoop(timestamp) {
