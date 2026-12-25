@@ -12,19 +12,13 @@ const ground = {
   height: 80,
 };
 
-// Challenging platforms with varied heights and gaps
+// Challenging platforms with two designated target platforms
 const platforms = [
-  { x: 180, y: 410, width: 130, height: 18, color: "#ec4899", glow: "#f472b6" },
-  { x: 40, y: 300, width: 120, height: 18, color: "#8b5cf6", glow: "#a78bfa" },
-  { x: 360, y: 320, width: 130, height: 18, color: "#f59e0b", glow: "#fbbf24" },
-  { x: 560, y: 230, width: 140, height: 18, color: "#06b6d4", glow: "#22d3ee" },
-  { x: 200, y: 190, width: 120, height: 18, color: "#10b981", glow: "#34d399" },
-];
-
-// Two simultaneous targets on opposite upper platforms
-const targets = [
-  { x: 82, y: 256, width: 36, height: 36, reached: false },
-  { x: 612, y: 186, width: 36, height: 36, reached: false },
+  { x: 180, y: 410, width: 130, height: 18, color: "#ec4899", glow: "#f472b6", isTarget: false, reached: false },
+  { x: 40, y: 300, width: 120, height: 18, color: "#8b5cf6", glow: "#a78bfa", isTarget: true, reached: false },
+  { x: 360, y: 320, width: 130, height: 18, color: "#f59e0b", glow: "#fbbf24", isTarget: false, reached: false },
+  { x: 560, y: 230, width: 140, height: 18, color: "#06b6d4", glow: "#22d3ee", isTarget: true, reached: false },
+  { x: 200, y: 190, width: 120, height: 18, color: "#10b981", glow: "#34d399", isTarget: false, reached: false },
 ];
 
 // Challenging static obstacles (speaker stacks & synth blocks)
@@ -150,8 +144,8 @@ function resetLevel() {
   player.vx = 0;
   player.vy = 0;
   player.isGrounded = false;
-  for (const t of targets) {
-    t.reached = false;
+  for (const p of platforms) {
+    if (p.isTarget) p.reached = false;
   }
   levelCompleted = false;
   score = 0;
@@ -275,23 +269,24 @@ function update(deltaTime) {
         player.vy = 0;
         player.isGrounded = true;
       }
-    }
-  }
 
-  // Check if player reached each simultaneous target
-  for (const t of targets) {
-    if (!t.reached && isColliding(player, t)) {
-      t.reached = true;
-      score += 250;
-      pulseFeedback = { text: "TARGET +250!", color: "#facc15", timer: 0.8 };
-    }
-  }
+      // Track target platform completion
+      if (p.isTarget && !p.reached) {
+        p.reached = true;
+        score += 250;
+        pulseFeedback = { text: "TARGET PLATFORM +250!", color: "#facc15", timer: 0.9 };
 
-  // Complete level when both targets are reached
-  if (!levelCompleted && targets.every((t) => t.reached)) {
-    levelCompleted = true;
-    score += 500;
-    pulseFeedback = { text: "LEVEL COMPLETE!", color: "#34d399", timer: 2.0 };
+        const allTargetsReached = platforms
+          .filter((plat) => plat.isTarget)
+          .every((plat) => plat.reached);
+
+        if (!levelCompleted && allTargetsReached) {
+          levelCompleted = true;
+          score += 500;
+          pulseFeedback = { text: "BOTH TARGETS REACHED!", color: "#34d399", timer: 2.0 };
+        }
+      }
+    }
   }
 
   // Resolve vertical obstacle collisions
@@ -387,14 +382,28 @@ function drawGround() {
 function drawPlatforms() {
   for (const p of platforms) {
     // Platform body
-    ctx.fillStyle = p.color;
+    ctx.fillStyle = p.isTarget && p.reached ? "#10b981" : p.color;
     ctx.beginPath();
     ctx.roundRect(p.x, p.y, p.width, p.height, 6);
     ctx.fill();
 
     // Top highlight strip
-    ctx.fillStyle = p.glow;
+    ctx.fillStyle = p.isTarget && p.reached ? "#34d399" : p.glow;
     ctx.fillRect(p.x + 6, p.y + 2, p.width - 12, 4);
+
+    // Target platform indicator
+    if (p.isTarget) {
+      ctx.strokeStyle = p.reached ? "#34d399" : "#facc15";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(p.x - 2, p.y - 2, p.width + 4, p.height + 4, 8);
+      ctx.stroke();
+
+      ctx.fillStyle = p.reached ? "#34d399" : "#facc15";
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(p.reached ? "✓ REACHED" : "★ TARGET", p.x + p.width / 2, p.y - 10);
+    }
   }
 }
 
@@ -492,12 +501,13 @@ function drawPulseUI() {
   ctx.roundRect(barX, barY, barWidth * progress, barHeight, 6);
   ctx.fill();
 
-  const reachedCount = targets.filter((t) => t.reached).length;
+  const targetPlatforms = platforms.filter((p) => p.isTarget);
+  const reachedCount = targetPlatforms.filter((p) => p.reached).length;
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "13px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    `Press SPACE or Click on Bass Pulse  |  Targets: ${reachedCount}/${targets.length}  |  Score: ${score}`,
+    `Press SPACE or Click on Bass Pulse  |  Target Platforms: ${reachedCount}/${targetPlatforms.length}  |  Score: ${score}`,
     GAME_WIDTH / 2,
     barY + 28
   );
@@ -573,7 +583,6 @@ function drawLevelComplete() {
 function draw() {
   drawBackground();
   drawPlatforms();
-  drawTargets();
   drawGround();
   drawPulseWaves();
   drawObstacles();
