@@ -746,16 +746,32 @@ function drawLevelComplete() {
   ctx.textBaseline = "middle";
 
   ctx.fillStyle = gameOver ? "#ef4444" : "#facc15";
-  ctx.font = "bold 30px system-ui, sans-serif";
-  ctx.fillText(gameOver ? "Time's Up!" : "Level 5 Complete!", GAME_WIDTH / 2, boxY + 52);
+  ctx.font = "bold 28px system-ui, sans-serif";
+  ctx.fillText(
+    gameOver ? "GAME OVER" : "VICTORY!",
+    GAME_WIDTH / 2,
+    boxY + 46
+  );
+
+  ctx.fillStyle = gameOver ? "#fca5a5" : "#34d399";
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText(
+    gameOver ? "Time's Up!" : "All 5 Levels Complete!",
+    GAME_WIDTH / 2,
+    boxY + 78
+  );
 
   ctx.fillStyle = "#f8fafc";
-  ctx.font = "bold 24px system-ui, sans-serif";
-  ctx.fillText(`Score: ${score}`, GAME_WIDTH / 2, boxY + 104);
+  ctx.font = "bold 22px system-ui, sans-serif";
+  ctx.fillText(`Final Score: ${score}`, GAME_WIDTH / 2, boxY + 116);
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = "16px system-ui, sans-serif";
-  ctx.fillText("Press R to Replay", GAME_WIDTH / 2, boxY + 148);
+  ctx.fillText(
+    gameOver ? "Press R to Restart" : "Press R to Play Again",
+    GAME_WIDTH / 2,
+    boxY + 154
+  );
   ctx.restore();
 }
 
