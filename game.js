@@ -12,14 +12,15 @@ const ground = {
   height: 80,
 };
 
-// Challenging level with static + moving platforms, wider gaps, and two target platforms
+// Level 5: advanced platforms (static + moving) and 3 target platforms
 const platforms = [
-  { x: 110, y: 425, width: 110, height: 18, color: "#ec4899", glow: "#f472b6", isTarget: false, reached: false, moving: true, axis: "x", min: 90, max: 230, speed: 75, dir: 1, dx: 0 },
-  { x: 320, y: 350, width: 105, height: 18, color: "#f59e0b", glow: "#fbbf24", isTarget: false, reached: false, moving: true, axis: "y", min: 290, max: 390, speed: 65, dir: 1, dx: 0 },
-  { x: 515, y: 275, width: 110, height: 18, color: "#06b6d4", glow: "#22d3ee", isTarget: false, reached: false, moving: true, axis: "x", min: 470, max: 600, speed: 85, dir: -1, dx: 0 },
-  { x: 650, y: 175, width: 120, height: 18, color: "#3b82f6", glow: "#60a5fa", isTarget: true, reached: false, moving: false, dx: 0 },
-  { x: 250, y: 230, width: 105, height: 18, color: "#10b981", glow: "#34d399", isTarget: false, reached: false, moving: false, dx: 0 },
-  { x: 35, y: 175, width: 120, height: 18, color: "#8b5cf6", glow: "#a78bfa", isTarget: true, reached: false, moving: false, dx: 0 },
+  { x: 95, y: 430, width: 100, height: 18, color: "#ec4899", glow: "#f472b6", isTarget: false, reached: false, moving: true, axis: "x", min: 70, max: 210, speed: 85, dir: 1, dx: 0 },
+  { x: 300, y: 360, width: 95, height: 18, color: "#f59e0b", glow: "#fbbf24", isTarget: false, reached: false, moving: true, axis: "y", min: 280, max: 390, speed: 75, dir: 1, dx: 0 },
+  { x: 480, y: 295, width: 100, height: 18, color: "#06b6d4", glow: "#22d3ee", isTarget: false, reached: false, moving: true, axis: "x", min: 450, max: 585, speed: 95, dir: -1, dx: 0 },
+  { x: 655, y: 185, width: 110, height: 18, color: "#3b82f6", glow: "#60a5fa", isTarget: true, reached: false, moving: false, dx: 0 },
+  { x: 345, y: 165, width: 110, height: 18, color: "#10b981", glow: "#34d399", isTarget: true, reached: false, moving: false, dx: 0 },
+  { x: 35, y: 185, width: 110, height: 18, color: "#8b5cf6", glow: "#a78bfa", isTarget: true, reached: false, moving: false, dx: 0 },
+  { x: 185, y: 255, width: 95, height: 18, color: "#f43f5e", glow: "#fb7185", isTarget: false, reached: false, moving: false, dx: 0 },
 ];
 
 // Additional static obstacles (speaker stacks & synth blocks)
@@ -671,7 +672,7 @@ function drawPulseUI() {
   ctx.font = "13px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    `Rhythm: ${activePattern.name}  |  Remaining Targets: ${remainingCount}  |  Score: ${score}`,
+    `Level 5  |  Rhythm: ${activePattern.name}  |  Remaining Targets: ${remainingCount}  |  Score: ${score}`,
     GAME_WIDTH / 2,
     barY + 28
   );
@@ -740,7 +741,7 @@ function drawLevelComplete() {
 
   ctx.fillStyle = gameOver ? "#ef4444" : "#facc15";
   ctx.font = "bold 30px system-ui, sans-serif";
-  ctx.fillText(gameOver ? "Time's Up!" : "Level Complete!", GAME_WIDTH / 2, boxY + 52);
+  ctx.fillText(gameOver ? "Time's Up!" : "Level 5 Complete!", GAME_WIDTH / 2, boxY + 52);
 
   ctx.fillStyle = "#f8fafc";
   ctx.font = "bold 24px system-ui, sans-serif";
