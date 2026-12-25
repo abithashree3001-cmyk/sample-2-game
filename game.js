@@ -140,15 +140,24 @@ const movingHazards = [
     color: "#ec4899",
   },
 ];
-// Bass pulse timing & waves (tighter window for accurate jumps)
-const PULSE_INTERVAL = 0.9; // seconds between bass pulses
+// Bass pulse timing, speeds, and rhythm patterns
 const PULSE_WINDOW = 0.18; // seconds the player has to hit the pulse
+const pulsePatterns = [
+  { name: "Steady Beat", intervals: [0.9, 0.9, 0.9, 0.9], color: "#38bdf8" },
+  { name: "Double-Time", intervals: [0.55, 0.55, 0.85, 0.55], color: "#f472b6" },
+  { name: "Syncopated", intervals: [0.65, 0.45, 0.95, 0.65], color: "#facc15" },
+];
+let patternIndex = 0;
+let beatIndex = 0;
+let currentPulseInterval = pulsePatterns[0].intervals[0];
 let pulseTimer = 0;
 let pulseWindowTimer = 0;
 let pulseFeedback = { text: "", color: "#38bdf8", timer: 0 };
 const pulseWaves = [];
 
 function triggerBassPulse() {
+  const activePattern = pulsePatterns[patternIndex];
+
   // Open the active pulse timing window
   pulseWindowTimer = PULSE_WINDOW;
 
@@ -158,10 +167,18 @@ function triggerBassPulse() {
     y: ground.y,
     radius: 12,
     maxRadius: 220,
-    speed: 320,
+    speed: currentPulseInterval < 0.65 ? 400 : 320,
     alpha: 0.9,
-    color: "#38bdf8",
+    color: activePattern.color,
   });
+
+  // Advance to next beat in the pattern, or switch rhythm pattern
+  beatIndex++;
+  if (beatIndex >= activePattern.intervals.length) {
+    beatIndex = 0;
+    patternIndex = (patternIndex + 1) % pulsePatterns.length;
+  }
+  currentPulseInterval = pulsePatterns[patternIndex].intervals[beatIndex];
 }
 
 function handlePulseActivate() {
@@ -193,6 +210,9 @@ function resetLevel() {
   levelCompleted = false;
   score = 0;
   pulseTimer = 0;
+  patternIndex = 0;
+  beatIndex = 0;
+  currentPulseInterval = pulsePatterns[0].intervals[0];
   pulseWindowTimer = 0;
   pulseFeedback = { text: "", color: "#38bdf8", timer: 0 };
   pulseWaves.length = 0;
@@ -279,10 +299,10 @@ function update(deltaTime) {
     }
   }
 
-  // Update bass pulse timer
+  // Update bass pulse timer using current rhythm interval
   pulseTimer += dt;
-  if (pulseTimer >= PULSE_INTERVAL) {
-    pulseTimer -= PULSE_INTERVAL;
+  if (pulseTimer >= currentPulseInterval) {
+    pulseTimer -= currentPulseInterval;
     triggerBassPulse();
   }
 
@@ -572,14 +592,15 @@ function drawPulseUI() {
   const barHeight = 12;
   const barX = GAME_WIDTH / 2 - barWidth / 2;
   const barY = 24;
-  const progress = pulseTimer / PULSE_INTERVAL;
+  const progress = Math.min(1, pulseTimer / currentPulseInterval);
+  const activePattern = pulsePatterns[patternIndex];
 
   ctx.fillStyle = "rgba(15, 23, 42, 0.7)";
   ctx.beginPath();
   ctx.roundRect(barX, barY, barWidth, barHeight, 6);
   ctx.fill();
 
-  ctx.fillStyle = pulseWindowTimer > 0 ? "#34d399" : "#38bdf8";
+  ctx.fillStyle = pulseWindowTimer > 0 ? "#34d399" : activePattern.color;
   ctx.beginPath();
   ctx.roundRect(barX, barY, barWidth * progress, barHeight, 6);
   ctx.fill();
@@ -590,7 +611,7 @@ function drawPulseUI() {
   ctx.font = "13px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    `Press SPACE or Click on Bass Pulse  |  Target Platforms: ${reachedCount}/${targetPlatforms.length}  |  Score: ${score}`,
+    `Rhythm: ${activePattern.name}  |  Target Platforms: ${reachedCount}/${targetPlatforms.length}  |  Score: ${score}`,
     GAME_WIDTH / 2,
     barY + 28
   );
