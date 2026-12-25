@@ -98,9 +98,12 @@ const player = {
   isGrounded: false,
 };
 
-// Level & score state
+// Level, timer & score state
+const LEVEL_TIME = 60; // seconds
+let timeRemaining = LEVEL_TIME;
 let score = 0;
 let levelCompleted = false;
+let gameOver = false;
 // Moving hazards with different movement patterns
 const movingHazards = [
   {
@@ -194,7 +197,7 @@ function triggerBassPulse() {
 }
 
 function handlePulseActivate() {
-  if (levelCompleted) return;
+  if (levelCompleted || gameOver) return;
 
   if (pulseWindowTimer > 0) {
     // Correct pulse: activate character jump
@@ -220,6 +223,8 @@ function resetLevel() {
     if (p.isTarget) p.reached = false;
   }
   levelCompleted = false;
+  gameOver = false;
+  timeRemaining = LEVEL_TIME;
   score = 0;
   pulseTimer = 0;
   patternIndex = 0;
@@ -236,7 +241,7 @@ const keys = {
 };
 
 window.addEventListener("keydown", (e) => {
-  if (e.code === "KeyR" && levelCompleted) {
+  if (e.code === "KeyR" && (levelCompleted || gameOver)) {
     resetLevel();
   }
   if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
@@ -277,6 +282,16 @@ let lastTime = 0;
 
 function update(deltaTime) {
   const dt = Math.min(deltaTime, 0.05);
+
+  if (gameOver) return;
+
+  if (!levelCompleted) {
+    timeRemaining = Math.max(0, timeRemaining - dt);
+    if (timeRemaining <= 0) {
+      gameOver = true;
+      return;
+    }
+  }
 
   // Update moving platforms
   for (const p of platforms) {
@@ -650,14 +665,24 @@ function drawPulseUI() {
 
   const targetPlatforms = platforms.filter((p) => p.isTarget);
   const reachedCount = targetPlatforms.filter((p) => p.reached).length;
+  const remainingCount = targetPlatforms.length - reachedCount;
+
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "13px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    `Rhythm: ${activePattern.name}  |  Target Platforms: ${reachedCount}/${targetPlatforms.length}  |  Score: ${score}`,
+    `Rhythm: ${activePattern.name}  |  Remaining Targets: ${remainingCount}  |  Score: ${score}`,
     GAME_WIDTH / 2,
     barY + 28
   );
+
+  // Countdown timer at top-right
+  ctx.save();
+  ctx.fillStyle = timeRemaining <= 10 ? "#ef4444" : "#f8fafc";
+  ctx.font = "bold 18px system-ui, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText(`Time: ${Math.ceil(timeRemaining)}s`, GAME_WIDTH - 20, 32);
+  ctx.restore();
 
   if (pulseFeedback.timer > 0) {
     ctx.fillStyle = pulseFeedback.color;
@@ -691,7 +716,7 @@ function drawTargets() {
 }
 
 function drawLevelComplete() {
-  if (!levelCompleted) return;
+  if (!levelCompleted && !gameOver) return;
 
   ctx.save();
   ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
@@ -703,7 +728,7 @@ function drawLevelComplete() {
   const boxY = GAME_HEIGHT / 2 - boxH / 2;
 
   ctx.fillStyle = "#1e293b";
-  ctx.strokeStyle = "#38bdf8";
+  ctx.strokeStyle = gameOver ? "#ef4444" : "#38bdf8";
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.roundRect(boxX, boxY, boxW, boxH, 12);
@@ -713,9 +738,9 @@ function drawLevelComplete() {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  ctx.fillStyle = "#facc15";
+  ctx.fillStyle = gameOver ? "#ef4444" : "#facc15";
   ctx.font = "bold 30px system-ui, sans-serif";
-  ctx.fillText("Level 1 Complete!", GAME_WIDTH / 2, boxY + 52);
+  ctx.fillText(gameOver ? "Time's Up!" : "Level Complete!", GAME_WIDTH / 2, boxY + 52);
 
   ctx.fillStyle = "#f8fafc";
   ctx.font = "bold 24px system-ui, sans-serif";
