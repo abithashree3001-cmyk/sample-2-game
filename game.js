@@ -157,12 +157,14 @@ const movingHazards = [
   },
 ];
 // Bass pulse timing, speeds, and rhythm patterns
-const PULSE_WINDOW = 0.18; // seconds the player has to hit the pulse
+const PULSE_WINDOW = 0.16; // tight window requiring accurate timing
 const pulsePatterns = [
   { name: "Steady Beat", intervals: [0.9, 0.9, 0.9, 0.9], color: "#38bdf8" },
   { name: "Double-Time", intervals: [0.55, 0.55, 0.85, 0.55], color: "#f472b6" },
   { name: "Syncopated", intervals: [0.65, 0.45, 0.95, 0.65], color: "#facc15" },
+  { name: "Rapid Syncopation", intervals: [0.45, 0.45, 0.75, 0.4, 0.85], color: "#a855f7" },
 ];
+let rhythmStreak = 0;
 let patternIndex = 0;
 let beatIndex = 0;
 let currentPulseInterval = pulsePatterns[0].intervals[0];
@@ -201,14 +203,17 @@ function handlePulseActivate() {
   if (levelCompleted || gameOver) return;
 
   if (pulseWindowTimer > 0) {
-    // Correct pulse: activate character jump
+    // Correct pulse: activate character jump & build rhythm streak
     player.vy = player.jumpForce;
     player.isGrounded = false;
     pulseWindowTimer = 0; // consume this pulse window
-    score += 100;
-    pulseFeedback = { text: "PERFECT! +100", color: "#34d399", timer: 0.5 };
+    rhythmStreak++;
+    const bonus = 100 + Math.min(rhythmStreak - 1, 5) * 25;
+    score += bonus;
+    pulseFeedback = { text: `PERFECT! +${bonus} (${rhythmStreak}x)`, color: "#34d399", timer: 0.55 };
   } else {
-    // Missed timing
+    // Missed timing resets rhythm streak
+    rhythmStreak = 0;
     pulseFeedback = { text: "MISS", color: "#f43f5e", timer: 0.4 };
   }
 }
@@ -230,6 +235,7 @@ function resetLevel() {
   pulseTimer = 0;
   patternIndex = 0;
   beatIndex = 0;
+  rhythmStreak = 0;
   currentPulseInterval = pulsePatterns[0].intervals[0];
   pulseWindowTimer = 0;
   pulseFeedback = { text: "", color: "#38bdf8", timer: 0 };
@@ -672,7 +678,7 @@ function drawPulseUI() {
   ctx.font = "13px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    `Level 5  |  Rhythm: ${activePattern.name}  |  Remaining Targets: ${remainingCount}  |  Score: ${score}`,
+    `Level 5  |  Rhythm: ${activePattern.name}  |  Streak: ${rhythmStreak}x  |  Targets Left: ${remainingCount}  |  Score: ${score}`,
     GAME_WIDTH / 2,
     barY + 28
   );
