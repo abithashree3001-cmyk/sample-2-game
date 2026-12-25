@@ -98,6 +98,9 @@ const player = {
   isGrounded: false,
 };
 
+// Level & score state
+let score = 0;
+let levelCompleted = false;
 // Bass pulse timing & waves
 const PULSE_INTERVAL = 1.0; // seconds between bass pulses
 const PULSE_WINDOW = 0.3; // seconds the player has to hit the pulse
@@ -123,16 +126,34 @@ function triggerBassPulse() {
 }
 
 function handlePulseActivate() {
+  if (levelCompleted) return;
+
   if (pulseWindowTimer > 0) {
     // Correct pulse: activate character jump
     player.vy = player.jumpForce;
     player.isGrounded = false;
     pulseWindowTimer = 0; // consume this pulse window
-    pulseFeedback = { text: "PERFECT!", color: "#34d399", timer: 0.5 };
+    score += 100;
+    pulseFeedback = { text: "PERFECT! +100", color: "#34d399", timer: 0.5 };
   } else {
     // Missed timing
     pulseFeedback = { text: "MISS", color: "#f43f5e", timer: 0.4 };
   }
+}
+
+function resetLevel() {
+  player.x = 100;
+  player.y = ground.y - player.height;
+  player.vx = 0;
+  player.vy = 0;
+  player.isGrounded = false;
+  target.reached = false;
+  levelCompleted = false;
+  score = 0;
+  pulseTimer = 0;
+  pulseWindowTimer = 0;
+  pulseFeedback = { text: "", color: "#38bdf8", timer: 0 };
+  pulseWaves.length = 0;
 }
 
 const keys = {
@@ -141,6 +162,9 @@ const keys = {
 };
 
 window.addEventListener("keydown", (e) => {
+  if (e.code === "KeyR" && levelCompleted) {
+    resetLevel();
+  }
   if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
     e.preventDefault();
     handlePulseActivate();
@@ -249,10 +273,12 @@ function update(deltaTime) {
     }
   }
 
-  // Check if player reached the target
+  // Check if player reached the finish point
   if (!target.reached && isColliding(player, target)) {
     target.reached = true;
-    pulseFeedback = { text: "TARGET REACHED!", color: "#facc15", timer: 2.0 };
+    levelCompleted = true;
+    score += 500;
+    pulseFeedback = { text: "LEVEL 1 COMPLETE!", color: "#facc15", timer: 2.0 };
   }
 
   // Resolve vertical obstacle collisions
@@ -487,6 +513,43 @@ function drawTarget() {
   ctx.restore();
 }
 
+function drawLevelComplete() {
+  if (!levelCompleted) return;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+  ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+  const boxW = 360;
+  const boxH = 190;
+  const boxX = GAME_WIDTH / 2 - boxW / 2;
+  const boxY = GAME_HEIGHT / 2 - boxH / 2;
+
+  ctx.fillStyle = "#1e293b";
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(boxX, boxY, boxW, boxH, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.fillStyle = "#facc15";
+  ctx.font = "bold 30px system-ui, sans-serif";
+  ctx.fillText("Level 1 Complete!", GAME_WIDTH / 2, boxY + 52);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 24px system-ui, sans-serif";
+  ctx.fillText(`Score: ${score}`, GAME_WIDTH / 2, boxY + 104);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText("Press R to Replay", GAME_WIDTH / 2, boxY + 148);
+  ctx.restore();
+}
+
 function draw() {
   drawBackground();
   drawPlatforms();
@@ -496,6 +559,7 @@ function draw() {
   drawObstacles();
   drawPlayer();
   drawPulseUI();
+  drawLevelComplete();
 }
 
 function gameLoop(timestamp) {
