@@ -12,23 +12,26 @@ const ground = {
   height: 80,
 };
 
-// Challenging platforms with two designated target platforms
+// Challenging level with multiple platforms, wider gaps, and two target platforms
 const platforms = [
-  { x: 180, y: 410, width: 130, height: 18, color: "#ec4899", glow: "#f472b6", isTarget: false, reached: false },
-  { x: 40, y: 300, width: 120, height: 18, color: "#8b5cf6", glow: "#a78bfa", isTarget: true, reached: false },
-  { x: 360, y: 320, width: 130, height: 18, color: "#f59e0b", glow: "#fbbf24", isTarget: false, reached: false },
-  { x: 560, y: 230, width: 140, height: 18, color: "#06b6d4", glow: "#22d3ee", isTarget: true, reached: false },
-  { x: 200, y: 190, width: 120, height: 18, color: "#10b981", glow: "#34d399", isTarget: false, reached: false },
+  { x: 110, y: 425, width: 110, height: 18, color: "#ec4899", glow: "#f472b6", isTarget: false, reached: false },
+  { x: 320, y: 350, width: 105, height: 18, color: "#f59e0b", glow: "#fbbf24", isTarget: false, reached: false },
+  { x: 525, y: 275, width: 110, height: 18, color: "#06b6d4", glow: "#22d3ee", isTarget: false, reached: false },
+  { x: 650, y: 175, width: 120, height: 18, color: "#3b82f6", glow: "#60a5fa", isTarget: true, reached: false },
+  { x: 250, y: 230, width: 105, height: 18, color: "#10b981", glow: "#34d399", isTarget: false, reached: false },
+  { x: 35, y: 175, width: 120, height: 18, color: "#8b5cf6", glow: "#a78bfa", isTarget: true, reached: false },
 ];
 
-// Challenging static obstacles (speaker stacks & synth blocks)
+// Additional static obstacles (speaker stacks & synth blocks)
 const obstacles = [
-  { x: 145, y: ground.y - 54, width: 42, height: 54, type: "speaker", color: "#334155", accent: "#f43f5e" },
-  { x: 340, y: ground.y - 76, width: 48, height: 76, type: "speaker", color: "#1e293b", accent: "#38bdf8" },
-  { x: 530, y: ground.y - 60, width: 44, height: 60, type: "speaker", color: "#312e81", accent: "#facc15" },
-  { x: 685, y: ground.y - 48, width: 44, height: 48, type: "amp", color: "#4c1d95", accent: "#f472b6" },
-  { x: 405, y: 320 - 34, width: 34, height: 34, type: "amp", color: "#312e81", accent: "#facc15" },
-  { x: 245, y: 190 - 30, width: 30, height: 30, type: "amp", color: "#1e293b", accent: "#38bdf8" },
+  { x: 170, y: ground.y - 58, width: 42, height: 58, type: "speaker", color: "#334155", accent: "#f43f5e" },
+  { x: 300, y: ground.y - 78, width: 48, height: 78, type: "speaker", color: "#1e293b", accent: "#38bdf8" },
+  { x: 455, y: ground.y - 64, width: 44, height: 64, type: "speaker", color: "#312e81", accent: "#facc15" },
+  { x: 615, y: ground.y - 52, width: 44, height: 52, type: "amp", color: "#4c1d95", accent: "#f472b6" },
+  { x: 730, y: ground.y - 72, width: 46, height: 72, type: "speaker", color: "#1e293b", accent: "#34d399" },
+  { x: 358, y: 350 - 32, width: 32, height: 32, type: "amp", color: "#312e81", accent: "#facc15" },
+  { x: 565, y: 275 - 30, width: 30, height: 30, type: "amp", color: "#1e293b", accent: "#38bdf8" },
+  { x: 288, y: 230 - 30, width: 30, height: 30, type: "amp", color: "#4c1d95", accent: "#f472b6" },
 ];
 
 // Decorative background equalizer bars
@@ -101,28 +104,40 @@ let levelCompleted = false;
 // Moving hazards with different movement patterns
 const movingHazards = [
   {
-    x: 260,
+    x: 225,
     y: ground.y - 36,
     width: 32,
     height: 32,
     pattern: "horizontal",
-    minX: 200,
-    maxX: 310,
-    speed: 110,
+    minX: 215,
+    maxX: 295,
+    speed: 115,
     dir: 1,
     color: "#ef4444",
   },
   {
-    x: 495,
-    y: 260,
+    x: 470,
+    y: 230,
     width: 30,
     height: 30,
     pattern: "vertical",
-    minY: 180,
-    maxY: 360,
-    speed: 130,
+    minY: 165,
+    maxY: 345,
+    speed: 135,
     dir: 1,
     color: "#f97316",
+  },
+  {
+    x: 165,
+    y: 160,
+    width: 28,
+    height: 28,
+    pattern: "horizontal",
+    minX: 160,
+    maxX: 245,
+    speed: 120,
+    dir: 1,
+    color: "#ec4899",
   },
 ];
 // Bass pulse timing & waves (tighter window for accurate jumps)
