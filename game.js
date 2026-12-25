@@ -12,21 +12,26 @@ const ground = {
   height: 80,
 };
 
-// Colorful music-themed platforms
+// Two platforms with different jumping distances
 const platforms = [
-  { x: 90, y: 420, width: 150, height: 18, color: "#ec4899", glow: "#f472b6" },
-  { x: 320, y: 340, width: 170, height: 18, color: "#8b5cf6", glow: "#a78bfa" },
-  { x: 560, y: 270, width: 150, height: 18, color: "#06b6d4", glow: "#22d3ee" },
-  { x: 160, y: 220, width: 140, height: 18, color: "#f59e0b", glow: "#fbbf24" },
-  { x: 430, y: 170, width: 130, height: 18, color: "#10b981", glow: "#34d399" },
+  { x: 220, y: 400, width: 150, height: 18, color: "#ec4899", glow: "#f472b6" },
+  { x: 470, y: 290, width: 160, height: 18, color: "#06b6d4", glow: "#22d3ee" },
 ];
+
+// Target on the second platform (requires 2 bass pulses to reach)
+const target = {
+  x: 532,
+  y: 246,
+  width: 36,
+  height: 36,
+  reached: false,
+};
 
 // Simple static obstacles (speaker stacks & synth blocks)
 const obstacles = [
   { x: 240, y: ground.y - 54, width: 46, height: 54, type: "speaker", color: "#334155", accent: "#f43f5e" },
   { x: 500, y: ground.y - 70, width: 52, height: 70, type: "speaker", color: "#1e293b", accent: "#38bdf8" },
   { x: 690, y: ground.y - 44, width: 44, height: 44, type: "amp", color: "#312e81", accent: "#facc15" },
-  { x: 385, y: 340 - 32, width: 32, height: 32, type: "amp", color: "#4c1d95", accent: "#f472b6" },
 ];
 
 // Decorative background equalizer bars
@@ -87,7 +92,7 @@ const player = {
   vx: 0,
   vy: 0,
   speed: 260,
-  jumpForce: -520,
+  jumpForce: -560,
   gravity: 1200,
   bounceFactor: 0.75,
   isGrounded: false,
@@ -220,8 +225,35 @@ function update(deltaTime) {
   }
 
   // Apply gravity and move vertically
+  const prevBottom = player.y + player.height;
   player.vy += player.gravity * dt;
   player.y += player.vy * dt;
+
+  // Platform landing collisions (one-way from above)
+  for (const p of platforms) {
+    const withinX = player.x + player.width > p.x && player.x < p.x + p.width;
+    if (
+      withinX &&
+      player.vy >= 0 &&
+      prevBottom <= p.y + 8 &&
+      player.y + player.height >= p.y
+    ) {
+      player.y = p.y - player.height;
+      if (Math.abs(player.vy) > 60) {
+        player.vy = -player.vy * player.bounceFactor;
+        player.isGrounded = false;
+      } else {
+        player.vy = 0;
+        player.isGrounded = true;
+      }
+    }
+  }
+
+  // Check if player reached the target
+  if (!target.reached && isColliding(player, target)) {
+    target.reached = true;
+    pulseFeedback = { text: "TARGET REACHED!", color: "#facc15", timer: 2.0 };
+  }
 
   // Resolve vertical obstacle collisions
   for (const obs of obstacles) {
@@ -433,9 +465,32 @@ function drawPulseUI() {
   }
 }
 
+function drawTarget() {
+  const cx = target.x + target.width / 2;
+  const cy = target.y + target.height / 2;
+
+  ctx.save();
+  ctx.fillStyle = target.reached ? "#34d399" : "#facc15";
+  ctx.beginPath();
+  ctx.arc(cx, cy, target.width / 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 20px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("★", cx, cy + 1);
+  ctx.restore();
+}
+
 function draw() {
   drawBackground();
   drawPlatforms();
+  drawTarget();
   drawGround();
   drawPulseWaves();
   drawObstacles();
